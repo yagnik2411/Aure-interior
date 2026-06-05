@@ -1,26 +1,116 @@
 @import "tailwindcss";
 
+/* ─── Design Tokens (theme-aware via light-dark()) ────────────────
+   Each token holds BOTH its light and dark value. The active value is
+   chosen by the element's `color-scheme`, set on :root below:
+     • default            → `light dark`  (follows the OS setting)
+     • [data-theme=light] → forces light
+     • [data-theme=dark]  → forces dark
+   The toggle just flips `data-theme`; an inline <head> script applies the
+   stored choice before first paint, so there is no flash (FOUC). CSS-only. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  --bg: light-dark(#FAFAF8, #15120F);
+  --surface: light-dark(#F1F0EC, #211D19);
+  --ink: light-dark(#14110F, #FAFAF8);
+  --ink-muted: light-dark(#6B6862, #A6A099);
+  --ink-line: light-dark(#DDDAD2, #322C27);
+  --accent: light-dark(#C8552B, #DA6A3E);
+  --accent-hover: light-dark(#B04825, #C25A34);
+  /* Transparent in light (no visible border), hairline in dark (delineation). */
+  --card-border: light-dark(transparent, #322C27);
+
+  --shadow-card: 0 1px 2px light-dark(rgba(20, 17, 15, 0.04), rgba(0, 0, 0, 0.4)),
+    0 4px 16px light-dark(rgba(20, 17, 15, 0.06), rgba(0, 0, 0, 0.5));
+  --shadow-modal: 0 8px 48px light-dark(rgba(20, 17, 15, 0.18), rgba(0, 0, 0, 0.62));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Dark-style the embedded Google map only when the EFFECTIVE theme is dark
+   (OS dark and not overridden to light, OR explicitly toggled to dark) so it
+   never glares as a bright box on the dark page. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-embed {
+    filter: invert(0.92) hue-rotate(180deg) brightness(0.9) contrast(0.95);
+  }
+}
+:root[data-theme="dark"] .map-embed {
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.9) contrast(0.95);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Colors → generates bg-*, text-*, border-* utilities */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-line: var(--ink-line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-card-border: var(--card-border);
+  --color-white: #ffffff;
+
+  /* Fonts → generates font-display, font-body utilities */
+  --font-display: var(--font-cormorant);
+  --font-body: var(--font-inter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ─── Base ───────────────────────────────────────────────────── */
+/* NOTE: Do NOT add an unlayered `* { margin:0; padding:0 }` reset here.
+   Tailwind v4 Preflight already applies that inside @layer base. An
+   unlayered copy overrides every padding/margin utility (pt-*, px-*,
+   mx-auto, p-*) site-wide, since unlayered rules beat layered ones. */
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip; /* clip is stronger than hidden: no scroll container, clips fixed children */
+  background-color: var(--bg); /* prevents the 17-px scrollbar-gutter showing white */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-inter, ui-sans-serif), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* ─── Focus ring (A11y) ──────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ─── Selection ──────────────────────────────────────────────── */
+::selection {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+/* ─── Custom shadow utilities ────────────────────────────────── */
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+.shadow-modal {
+  box-shadow: var(--shadow-modal);
+}
+
+/* Scroll-lock when modal/lightbox is open */
+.scroll-locked {
+  overflow: hidden;
 }
